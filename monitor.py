@@ -265,20 +265,21 @@ def test_all():
 
 if __name__ == '__main__':
     import sys
-    # 如果在云端运行，或者手动传了参数
-    if len(sys.argv) > 1:
-        mode = sys.argv[1]
-        if mode == 'test' or mode == '1':
-            test_all()
-        elif mode == '2':
-            print("定时任务启动...")
-            scheduler = BlockingScheduler(timezone="Asia/Shanghai")
-            scheduler.add_job(run_0920, 'cron', day_of_week='mon-fri', hour=9, minute=20)
-            scheduler.add_job(run_0926, 'cron', day_of_week='mon-fri', hour=9, minute=26)
-            scheduler.add_job(run_1132, 'cron', day_of_week='mon-fri', hour=11, minute=32)
-            scheduler.add_job(run_1302, 'cron', day_of_week='mon-fri', hour=13, minute=2)
-            scheduler.add_job(run_1515, 'cron', day_of_week='mon-fri', hour=15, minute=15)
-            scheduler.start()
+    # 获取命令行参数
+    arg = sys.argv[1] if len(sys.argv) > 1 else None
+    
+    if arg == '0920':
+        run_0920()
+    elif arg == '0926':
+        run_0926()
+    elif arg == '1132':
+        run_1132()
+    elif arg == '1302':
+        run_1302()
+    elif arg == '1515':
+        run_1515()
+    elif arg == 'test' or arg == '1':
+        test_all()
     else:
         # 本地双击或直接运行 python monitor.py 时的默认逻辑
         print("请选择运行模式：")
