@@ -28,4 +28,4 @@ jobs:
       - name: Run script
         env:
           FEISHU_WEBHOOK: ${{ secrets.FEISHU_WEBHOOK }}
-        run: python monitor.py
+        run: python monitor.py test
