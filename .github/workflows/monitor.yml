@@ -23,7 +23,7 @@ jobs:
           python-version: '3.11'
 
       - name: Install dependencies
-        run: pip install akshare pandas requests apscheduler
+        run: pip install akshare pandas requests apscheduler pyyaml
 
       - name: Run script based on schedule
         env:
