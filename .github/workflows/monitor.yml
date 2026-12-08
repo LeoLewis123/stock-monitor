@@ -1,0 +1,31 @@
+name: Stock Monitor Cron
+
+on:
+  schedule:
+    # 北京时间 = UTC 时间 + 8 小时
+    - cron: '20 1 * * 1-5'   # 09:20 盘前
+    - cron: '26 1 * * 1-5'   # 09:26 竞价
+    - cron: '32 3 * * 1-5'   # 11:32 板块
+    - cron: '2 5 * * 1-5'    # 13:02 龙头
+    - cron: '15 7 * * 1-5'   # 15:15 复盘
+  workflow_dispatch: {}      # 允许手动触发，方便测试
+
+jobs:
+  run-script:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install akshare pandas requests apscheduler
+
+      - name: Run script
+        env:
+          FEISHU_WEBHOOK: ${{ secrets.FEISHU_WEBHOOK }}
+        run: python monitor.py
