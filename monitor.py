@@ -264,23 +264,35 @@ def test_all():
     print("=== 测试结束，请查看飞书 ===")
 
 if __name__ == '__main__':
-    print("请选择运行模式：")
-    print("1. 测试模式（立刻发送5张卡片）")
-    print("2. 定时模式（挂在后台，每天按时发送）")
-    mode = input("请输入 1 或 2，然后按回车: ")
-    
-    if mode == '1':
-        test_all()
-    elif mode == '2':
-        print("定时任务已启动！(请勿关闭此窗口)")
-        scheduler = BlockingScheduler(timezone="Asia/Shanghai")
-        scheduler.add_job(run_0920, 'cron', day_of_week='mon-fri', hour=9, minute=20)
-        scheduler.add_job(run_0926, 'cron', day_of_week='mon-fri', hour=9, minute=26)
-        scheduler.add_job(run_1132, 'cron', day_of_week='mon-fri', hour=11, minute=32)
-        scheduler.add_job(run_1302, 'cron', day_of_week='mon-fri', hour=13, minute=2)
-        scheduler.add_job(run_1515, 'cron', day_of_week='mon-fri', hour=15, minute=15)
-        
-        try:
+    import sys
+    # 如果在云端运行，或者手动传了参数
+    if len(sys.argv) > 1:
+        mode = sys.argv[1]
+        if mode == 'test' or mode == '1':
+            test_all()
+        elif mode == '2':
+            print("定时任务启动...")
+            scheduler = BlockingScheduler(timezone="Asia/Shanghai")
+            scheduler.add_job(run_0920, 'cron', day_of_week='mon-fri', hour=9, minute=20)
+            scheduler.add_job(run_0926, 'cron', day_of_week='mon-fri', hour=9, minute=26)
+            scheduler.add_job(run_1132, 'cron', day_of_week='mon-fri', hour=11, minute=32)
+            scheduler.add_job(run_1302, 'cron', day_of_week='mon-fri', hour=13, minute=2)
+            scheduler.add_job(run_1515, 'cron', day_of_week='mon-fri', hour=15, minute=15)
             scheduler.start()
-        except (KeyboardInterrupt, SystemExit):
-            pass
+    else:
+        # 本地双击或直接运行 python monitor.py 时的默认逻辑
+        print("请选择运行模式：")
+        print("1. 测试模式（立刻发送5张卡片）")
+        print("2. 定时模式（挂在后台，每天按时发送）")
+        mode = input("请输入 1 或 2，然后按回车: ")
+        if mode == '1':
+            test_all()
+        elif mode == '2':
+            print("定时任务启动...")
+            scheduler = BlockingScheduler(timezone="Asia/Shanghai")
+            scheduler.add_job(run_0920, 'cron', day_of_week='mon-fri', hour=9, minute=20)
+            scheduler.add_job(run_0926, 'cron', day_of_week='mon-fri', hour=9, minute=26)
+            scheduler.add_job(run_1132, 'cron', day_of_week='mon-fri', hour=11, minute=32)
+            scheduler.add_job(run_1302, 'cron', day_of_week='mon-fri', hour=13, minute=2)
+            scheduler.add_job(run_1515, 'cron', day_of_week='mon-fri', hour=15, minute=15)
+            scheduler.start()
