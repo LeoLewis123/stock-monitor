@@ -142,8 +142,27 @@ def run_0920():
         send_feishu("【09:20 盘前定调】", f"外围数据获取失败：{str(e)}")
 
 def run_0926():
+    """2. 9:25竞价：成交额前十"""
+    df = None
+    # 1. 优先尝试新浪接口，失败重试 2 次
+    for i in range(3):
+        try:
+            df = ak.stock_zh_a_spot_sina()
+            break
+        except Exception as e:
+            print(f"新浪接口超时，第 {i+1} 次重试... 错误：{e}")
+            time.sleep(3)
+            
+    # 2. 如果新浪彻底失败，切换到东方财富接口（云端每天只跑一次，不会限流）
+    if df is None:
+        print("新浪接口彻底失败，切换到东方财富...")
+        try:
+            df = ak.stock_zh_a_spot_em()
+        except Exception as e:
+            send_feishu("【09:26 竞价方向】", f"新浪与东财接口均超时，无法获取数据。")
+            return
+
     try:
-        df = ak.stock_zh_a_spot_sina()
         top10 = df.sort_values(by='成交额', ascending=False).head(10)
         growth_count = 0
         details = []
@@ -166,7 +185,7 @@ def run_0926():
         log_to_bitable(today, "09:26", "竞价方向", verdict, " | ".join(details[:3]))
         send_feishu("【09:26 竞价方向】", text)
     except Exception as e:
-        send_feishu("【09:26 竞价方向】", f"获取失败：{str(e)}")
+        send_feishu("【09:26 竞价方向】", f"数据处理失败：{str(e)}")
 
 def run_1132():
     details = []; verdict = "监控中"
@@ -210,8 +229,16 @@ def run_1302():
         send_feishu("【13:02 龙头情绪】", f"情绪数据获取失败：{str(e)[:50]}")
 
 def run_1515():
+    """5. 收盘复盘"""
     try:
-        df = ak.stock_zh_a_spot_sina() 
+        # ===== 替换的部分：加了容错处理 =====
+        try:
+            df = ak.stock_zh_a_spot_sina()
+        except Exception:
+            print("复盘新浪接口超时，切换东财...")
+            df = ak.stock_zh_a_spot_em()
+        # =====================================
+
         try:
             sse_df = ak.stock_summary_sse(); szse_df = ak.stock_summary_szse()
             total_amount = (sse_df['成交金额'].sum() + szse_df['成交金额'].sum()) / 100000000
@@ -222,6 +249,7 @@ def run_1515():
         for _, r in df.iterrows():
             raw_code = str(r['代码']); pure_code = raw_code[2:] if len(raw_code) > 6 else raw_code
             name_dict[pure_code] = r['名称']
+            
         etf_codes = [c for c in HOLDINGS if c.startswith('51') or c.startswith('15') or c.startswith('56')]
         if etf_codes:
             try:
