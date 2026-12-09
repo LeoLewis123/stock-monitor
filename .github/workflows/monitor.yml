@@ -28,6 +28,10 @@ jobs:
       - name: Run script based on schedule
         env:
           FEISHU_WEBHOOK: ${{ secrets.FEISHU_WEBHOOK }}
+          FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
+          FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
+          FEISHU_WIKI_TOKEN: ${{ secrets.FEISHU_WIKI_TOKEN }}
+          FEISHU_TABLE_ID: ${{ secrets.FEISHU_TABLE_ID }}
         run: |
           # 根据触发的时间，决定执行哪个参数的代码
           if [[ "${{ github.event.schedule }}" == "20 1 * * 1-5" ]]; then
