@@ -111,10 +111,10 @@ def log_to_bitable(date_str, time_str, action, judgment, detail):
         }
         res_record = requests.post(url_record, headers=headers, json=payload)
         if res_record.json().get("code") != 0:
-            print(f"写入飞书表格失败: {res_record.json()}")
+            send_feishu("【写表格报错】", str(res_record.json()))
             
     except Exception as e:
-        print(f"写入多维表格发生异常: {e}")
+        send_feishu("【写表格异常】", str(e))
 
 # ================= 五个时间点的核心逻辑 =================
 
