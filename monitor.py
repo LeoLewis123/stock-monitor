@@ -41,10 +41,15 @@ def get_feishu_token():
     payload = {"app_id": FEISHU_APP_ID, "app_secret": FEISHU_APP_SECRET}
     try:
         res = requests.post(url, json=payload).json()
-        _tenant_access_token = res.get("tenant_access_token")
-        return _tenant_access_token
+        if res.get("code") == 0:
+            _tenant_access_token = res.get("tenant_access_token")
+            return _tenant_access_token
+        else:
+            # 如果拿不到 Token，把飞书的完整拒绝原因发给你！
+            send_feishu("【写表格诊断】", f"获取Token失败！\n错误码: {res.get('code')}\n错误信息: {res.get('msg')}\n(提示: 10003是ID错, 10014是Secret错, 99991663是没发布)")
+            return None
     except Exception as e:
-        print(f"获取 Token 失败: {e}")
+        send_feishu("【写表格诊断】", f"请求飞书接口网络异常: {e}")
         return None
 
 def send_feishu(title, text):
