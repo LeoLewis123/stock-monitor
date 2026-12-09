@@ -2,13 +2,16 @@ name: Stock Monitor Cron
 
 on:
   schedule:
-    # GitHub Actions 使用 UTC 时间，北京时间需要减去 8 小时
-    - cron: '20 1 * * 1-5'   # 09:20 盘前
-    - cron: '26 1 * * 1-5'   # 09:26 竞价
-    - cron: '32 3 * * 1-5'   # 11:32 板块
-    - cron: '2 5 * * 1-5'    # 13:02 龙头
-    - cron: '15 7 * * 1-5'   # 15:15 复盘
-  workflow_dispatch: {}      # 允许手动触发，方便测试
+    - cron: '20 1 * * 1-5'
+    - cron: '26 1 * * 1-5'
+    - cron: '32 3 * * 1-5'
+    - cron: '2 5 * * 1-5'
+    - cron: '15 7 * * 1-5'
+  workflow_dispatch: {}
+
+# 赋予自动提交代码的权限
+permissions:
+  contents: write
 
 jobs:
   run-script:
@@ -28,12 +31,7 @@ jobs:
       - name: Run script based on schedule
         env:
           FEISHU_WEBHOOK: ${{ secrets.FEISHU_WEBHOOK }}
-          FEISHU_APP_ID: ${{ secrets.FEISHU_APP_ID }}
-          FEISHU_APP_SECRET: ${{ secrets.FEISHU_APP_SECRET }}
-          FEISHU_WIKI_TOKEN: ${{ secrets.FEISHU_WIKI_TOKEN }}
-          FEISHU_TABLE_ID: ${{ secrets.FEISHU_TABLE_ID }}
         run: |
-          # 根据触发的时间，决定执行哪个参数的代码
           if [[ "${{ github.event.schedule }}" == "20 1 * * 1-5" ]]; then
             python monitor.py 0920
           elif [[ "${{ github.event.schedule }}" == "26 1 * * 1-5" ]]; then
@@ -45,6 +43,12 @@ jobs:
           elif [[ "${{ github.event.schedule }}" == "15 7 * * 1-5" ]]; then
             python monitor.py 1515
           else
-            # 如果是你手动在网页上点的 Run workflow，默认跑测试
             python monitor.py test
           fi
+
+      # 自动把生成的 CSV 文件提交回 GitHub 仓库
+      - name: Commit and push CSV
+        uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: "Auto-update 交易日志.csv [skip ci]"
+          file_pattern: 交易日志.csv
