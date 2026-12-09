@@ -65,7 +65,7 @@ def send_feishu(title, text):
         print(f"飞书推送失败: {e}")
 
 def log_to_bitable(date_str, time_str, action, judgment, detail):
-    """写入飞书多维表格，兼容 wiki 链接"""
+    """写入飞书多维表格，兼容 wiki 链接（带强力报错）"""
     try:
         # 本地也保留一份 CSV 备份
         file_exists = os.path.isfile('交易日志.csv')
@@ -75,16 +75,21 @@ def log_to_bitable(date_str, time_str, action, judgment, detail):
                 writer.writerow(['日期', '时间', '动作', '判定结论', '细节/数据'])
             writer.writerow([date_str, time_str, action, judgment, detail])
 
-        # 如果没有配置飞书多维表格，直接跳过
-        if not FEISHU_WIKI_TOKEN or not FEISHU_APP_ID:
+        # ================= 强力诊断区域 =================
+        # 1. 检查环境变量是否读取到了
+        if not FEISHU_APP_ID or not FEISHU_WIKI_TOKEN:
+            send_feishu("【写表格诊断】", f"环境变量没拿到！\nAPP_ID: {bool(FEISHU_APP_ID)}\nWIKI_TOKEN: {bool(FEISHU_WIKI_TOKEN)}")
             return
 
+        # 2. 获取 Token
         token = get_feishu_token()
-        if not token: return
+        if not token:
+            send_feishu("【写表格诊断】", "获取飞书 Token 失败！请检查 App ID 和 Secret 是否正确，或权限是否发布。")
+            return
         
         headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
         
-        # 1. 判断是普通 base 还是 wiki，如果是 wiki，先换取真实的 app_token
+        # 3. 解析 Wiki Token
         actual_app_token = FEISHU_WIKI_TOKEN
         if FEISHU_WIKI_TOKEN.startswith("wik"):
             url_node = f"https://open.feishu.cn/open-apis/wiki/v2/spaces/get_node?token={FEISHU_WIKI_TOKEN}"
@@ -92,13 +97,11 @@ def log_to_bitable(date_str, time_str, action, judgment, detail):
             if res_node.get("code") == 0:
                 actual_app_token = res_node["data"]["node"]["obj_token"]
             else:
-                print(f"解析 Wiki 节点失败: {res_node}")
+                send_feishu("【写表格诊断】", f"解析 Wiki 失败！\n错误码: {res_node.get('code')}\n错误信息: {res_node.get('msg')}\n(通常是因为没开知识库权限或没把应用加为表格协作者)")
                 return
         
-        # 2. 将日期转为时间戳（毫秒）
+        # 4. 写入数据
         timestamp = int(time.mktime(time.strptime(date_str, "%Y-%m-%d")) * 1000)
-        
-        # 3. 真正写入数据
         url_record = f"https://open.feishu.cn/open-apis/bitable/v1/apps/{actual_app_token}/tables/{FEISHU_TABLE_ID}/records"
         payload = {
             "fields": {
@@ -110,11 +113,17 @@ def log_to_bitable(date_str, time_str, action, judgment, detail):
             }
         }
         res_record = requests.post(url_record, headers=headers, json=payload)
-        if res_record.json().get("code") != 0:
-            send_feishu("【写表格报错】", str(res_record.json()))
+        res_json = res_record.json()
+        
+        if res_json.get("code") != 0:
+            # 如果失败，直接把飞书返回的详细错误发过来！
+            send_feishu("【写表格诊断】", f"写入失败！\n错误码: {res_json.get('code')}\n错误信息: {res_json.get('msg')}\n可能原因: 表格没加协作者、表头名字不对、或日期格式错误。")
+        else:
+            # 成功也发个提示，证明真的写进去了
+            print(f"成功写入表格: {action}")
             
     except Exception as e:
-        send_feishu("【写表格异常】", str(e))
+        send_feishu("【写表格诊断】", f"发生致命异常: {str(e)}")
 
 # ================= 五个时间点的核心逻辑 =================
 
